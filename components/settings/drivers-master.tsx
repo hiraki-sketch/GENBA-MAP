@@ -37,7 +37,7 @@ export function DriversMaster({ drivers }: DriversMasterProps) {
             name="name"
             key={state?.createdId ?? "driver-name"}
             required
-            maxLength={80}
+            maxLength={10}
             placeholder="例：田中 浩二"
             className="h-[37px] rounded border-black/10 bg-white text-sm placeholder:text-[#99a1af] focus-visible:ring-0"
           />

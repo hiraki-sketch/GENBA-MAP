@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireAdminSession } from "@/lib/auth-session";
+import { validateDriverName } from "@/lib/create-driver-input";
 import { createDriver } from "@/lib/drivers";
 
 export type CreateDriverFormState = {
@@ -20,19 +21,14 @@ export async function createDriverAction(
     return { error: "ドライバーを登録する権限がありません。" };
   }
 
-  const raw = formData.get("name");
-  const name = typeof raw === "string" ? raw.trim() : "";
+  const validation = validateDriverName(formData.get("name"));
 
-  if (!name) {
-    return { error: "氏名を入力してください。" };
-  }
-
-  if (name.length > 80) {
-    return { error: "氏名は80文字以内で入力してください。" };
+  if (!validation.ok) {
+    return { error: validation.error };
   }
 
   try {
-    const driver = await createDriver(name);
+    const driver = await createDriver(validation.name);
 
     if (!driver) {
       return { error: "ドライバーの登録に失敗しました。" };
