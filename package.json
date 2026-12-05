@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest",
+    "test:run": "vitest run",
     "db:up": "docker compose up -d",
     "db:migrate": "tsx scripts/migrate.ts",
     "auth:check": "tsx scripts/check-auth.ts",
@@ -39,7 +41,8 @@
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
     "tsx": "^4.20.5",
-    "typescript": "^5"
-    
+    "typescript": "^5",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
   }
 }

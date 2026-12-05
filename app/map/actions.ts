@@ -1,15 +1,18 @@
 "use server";
 
 import {
-  listNearbyAccidentMapPoints,
   listAccidentMapPoints,
-  accidentStatuses,
-  NearbyRadii,
+  listNearbyAccidentMapPoints,
   type AccidentMapBounds,
   type AccidentStatus,
-  type NearbyRadius,
 } from "@/lib/accidents";
 import { requireSession } from "@/lib/auth-session";
+import {
+  isValidMapBounds,
+  isValidNearbyCoordinates,
+  isValidNearbyRadius,
+  normalizeAccidentStatus,
+} from "@/lib/map-search-input";
 
 export async function searchMapPointsAction(
   bounds: AccidentMapBounds,
@@ -17,22 +20,11 @@ export async function searchMapPointsAction(
 ) {
   await requireSession();
 
-  if (
-    !Number.isFinite(bounds.west) ||
-    !Number.isFinite(bounds.south) ||
-    !Number.isFinite(bounds.east) ||
-    !Number.isFinite(bounds.north) ||
-    bounds.west > bounds.east ||
-    bounds.south > bounds.north
-  ) {
+  if (!isValidMapBounds(bounds)) {
     return [];
   }
 
-  const nextStatus = accidentStatuses.includes(status as AccidentStatus)
-    ? (status as AccidentStatus)
-    : undefined;
-
-  return listAccidentMapPoints(bounds, nextStatus);
+  return listAccidentMapPoints(bounds, normalizeAccidentStatus(status));
 }
 
 export async function searchNearbyMapPointsAction(input: {
@@ -45,28 +37,14 @@ export async function searchNearbyMapPointsAction(input: {
 
   const { lat, lng, radiusMeters, status } = input;
 
-  const validCoordinates =
-    Number.isFinite(lat) &&
-    Number.isFinite(lng) &&
-    lat >= -90 &&
-    lat <= 90 &&
-    lng >= -180 &&
-    lng <= 180;
-
-  const validRadius = NearbyRadii.includes(radiusMeters as NearbyRadius);
-
-  if (!validCoordinates || !validRadius) {
+  if (!isValidNearbyCoordinates(lat, lng) || !isValidNearbyRadius(radiusMeters)) {
     return [];
   }
-
-  const nextStatus = accidentStatuses.includes(status as AccidentStatus)
-    ? (status as AccidentStatus)
-    : undefined;
 
   return listNearbyAccidentMapPoints({
     lat,
     lng,
-    radiusMeters: radiusMeters as NearbyRadius,
-    status: nextStatus,
+    radiusMeters,
+    status: normalizeAccidentStatus(status),
   });
 }
