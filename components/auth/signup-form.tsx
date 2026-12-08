@@ -2,19 +2,61 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent } from "react";
 import { Lock, Mail, User } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
 import { AuthMark } from "@/components/auth/auth-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { authClient } from "@/lib/auth-client";
 
 export function SignupForm() {
   const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [signupError, setSignupError] = useState<string | null>(null);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    router.push("/");
+    const formData = new FormData(event.currentTarget);
+    const name = String(formData.get("name") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    const passwordConfirm = String(formData.get("passwordConfirm") ?? "");
+
+    if (!name) {
+      setSignupError("氏名を入力してください。");
+      return;
+    }
+
+    if (password !== passwordConfirm) {
+      setSignupError("パスワードが一致しません。");
+      return;
+    }
+
+    setPending(true);
+    setSignupError(null);
+
+    try {
+      const { error } = await authClient.signUp.email({
+        name,
+        email,
+        password,
+      });
+
+      if (error) {
+        setSignupError(
+          "アカウントを作成できませんでした。入力内容を確認してください。"
+        );
+        return;
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setSignupError("登録処理に失敗しました。もう一度お試しください。");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -76,10 +118,16 @@ export function SignupForm() {
           </div>
           <Button
             type="submit"
+            disabled={pending}
             className="mt-1 h-[47px] w-full rounded-xl bg-[var(--splash-brand)] text-white hover:bg-[#c94700]"
           >
-            アカウントを作成
+            {pending ? "作成中..." : "アカウントを作成"}
           </Button>
+          {signupError ? (
+            <p role="alert" className="text-sm text-red-200">
+              {signupError}
+            </p>
+          ) : null}
         </form>
 
         <p className="mt-5 text-center text-[13px] text-[rgba(148,198,255,0.8)]">
