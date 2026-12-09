@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest",
-    "test:run": "vitest run",
+    "test:run": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "db:up": "docker compose up -d",
     "db:migrate": "tsx scripts/migrate.ts",
+    "db:test:prepare": "tsx scripts/ensure-test-db.ts",
     "auth:check": "tsx scripts/check-auth.ts",
     "auth:bootstrap": "tsx scripts/bootstrap-admin.ts"
   },
