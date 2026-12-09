@@ -9,6 +9,22 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_DB: genba_map
+          POSTGRES_USER: genba
+          POSTGRES_PASSWORD: genba
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U genba -d genba_map"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,3 +34,12 @@ jobs:
       - run: npm ci
       - run: npm run test:run
       - run: npm run lint
+      - name: Prepare test database
+        env:
+          DATABASE_ADMIN_URL: postgresql://genba:genba@localhost:5434/genba_map
+          DATABASE_URL_TEST: postgresql://genba:genba@localhost:5434/genba_map_test
+        run: npm run db:test:prepare
+      - name: Run integration tests
+        env:
+          DATABASE_URL_TEST: postgresql://genba:genba@localhost:5434/genba_map_test
+        run: npm run test:integration
