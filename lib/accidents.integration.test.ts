@@ -5,6 +5,7 @@ import {
   listAccidents,
   listNearbyAccidentMapPoints,
 } from "@/lib/accidents";
+import { query } from "@/lib/db";
 import {
   BOUNDS_NEAR_ORIGIN,
   ORIGIN,
@@ -34,7 +35,7 @@ describe("accidents integration", () => {
         seed.publicIds.OUT_500_IN_1000,
         seed.publicIds.OUT_3000,
         seed.publicIds.NO_LOCATION,
-        seed.publicIds.NO_DRIVER,
+        seed.publicIds.SECOND_DRIVER,
       ]);
     });
 
@@ -48,14 +49,50 @@ describe("accidents integration", () => {
       expect(withDriver?.driver_name).toBe(seed.driverName);
     });
 
-    it("driver_id が null なら driver_name も null", async () => {
-      const rows = await listAccidents();
-      const withoutDriver = rows.find(
-        (row) => row.public_id === seed.publicIds.NO_DRIVER
+    it("担当ドライバーなしでは事故を登録できない", async () => {
+      await expect(
+        query(
+          `
+            INSERT INTO accidents (
+              occurred_on,
+              location_name,
+              accident_type,
+              driver_id
+            )
+            VALUES ('2026-11-28', '担当なし', '追突', NULL)
+          `
+        )
+      ).rejects.toThrow();
+    });
+
+    it("事故が残っているドライバーは削除できない", async () => {
+      await expect(
+        query(`DELETE FROM drivers WHERE id = $1`, [seed.driverId])
+      ).rejects.toThrow();
+
+      const remaining = await query<{ id: string }>(
+        `SELECT id FROM drivers WHERE id = $1`,
+        [seed.driverId]
+      );
+      expect(remaining).toHaveLength(1);
+    });
+
+    it("事故がないドライバーは削除できる", async () => {
+      const created = await query<{ id: string }>(
+        `
+          INSERT INTO drivers (name)
+          VALUES ('削除用運転者')
+          RETURNING id
+        `
       );
 
-      expect(withoutDriver?.driver_id).toBeNull();
-      expect(withoutDriver?.driver_name).toBeNull();
+      await query(`DELETE FROM drivers WHERE id = $1`, [created[0].id]);
+
+      const remaining = await query<{ id: string }>(
+        `SELECT id FROM drivers WHERE id = $1`,
+        [created[0].id]
+      );
+      expect(remaining).toHaveLength(0);
     });
   });
 
@@ -67,7 +104,7 @@ describe("accidents integration", () => {
       expect(publicIds).toContain(seed.publicIds.IN_500);
       expect(publicIds).toContain(seed.publicIds.OUT_500_IN_1000);
       expect(publicIds).toContain(seed.publicIds.OUT_3000);
-      expect(publicIds).toContain(seed.publicIds.NO_DRIVER);
+      expect(publicIds).toContain(seed.publicIds.SECOND_DRIVER);
       expect(publicIds).not.toContain(seed.publicIds.NO_LOCATION);
     });
 
@@ -77,7 +114,7 @@ describe("accidents integration", () => {
 
       expect(publicIds).toContain(seed.publicIds.IN_500);
       expect(publicIds).toContain(seed.publicIds.OUT_500_IN_1000);
-      expect(publicIds).toContain(seed.publicIds.NO_DRIVER);
+      expect(publicIds).toContain(seed.publicIds.SECOND_DRIVER);
       expect(publicIds).not.toContain(seed.publicIds.OUT_3000);
       expect(publicIds).not.toContain(seed.publicIds.NO_LOCATION);
     });
@@ -87,7 +124,7 @@ describe("accidents integration", () => {
       const publicIds = points.map((point) => point.public_id);
 
       expect(publicIds).toContain(seed.publicIds.IN_500);
-      expect(publicIds).toContain(seed.publicIds.NO_DRIVER);
+      expect(publicIds).toContain(seed.publicIds.SECOND_DRIVER);
       expect(publicIds).not.toContain(seed.publicIds.OUT_500_IN_1000);
       expect(publicIds).not.toContain(seed.publicIds.OUT_3000);
     });
@@ -100,7 +137,7 @@ describe("accidents integration", () => {
       const publicIds = points.map((point) => point.public_id);
 
       expect(publicIds).toContain(seed.publicIds.IN_500);
-      expect(publicIds).toContain(seed.publicIds.NO_DRIVER);
+      expect(publicIds).toContain(seed.publicIds.SECOND_DRIVER);
       expect(publicIds).not.toContain(seed.publicIds.OUT_500_IN_1000);
       expect(publicIds).not.toContain(seed.publicIds.OUT_3000);
     });
@@ -116,7 +153,7 @@ describe("accidents integration", () => {
       const publicIds = points.map((point) => point.public_id);
 
       expect(publicIds).toContain(seed.publicIds.IN_500);
-      expect(publicIds).toContain(seed.publicIds.NO_DRIVER);
+      expect(publicIds).toContain(seed.publicIds.SECOND_DRIVER);
       expect(publicIds).not.toContain(seed.publicIds.OUT_500_IN_1000);
       expect(publicIds).not.toContain(seed.publicIds.OUT_3000);
       expect(publicIds).not.toContain(seed.publicIds.NO_LOCATION);
@@ -158,7 +195,7 @@ describe("accidents integration", () => {
       const publicIds = points.map((point) => point.public_id);
 
       expect(publicIds).toContain(seed.publicIds.IN_500);
-      expect(publicIds).toContain(seed.publicIds.NO_DRIVER);
+      expect(publicIds).toContain(seed.publicIds.SECOND_DRIVER);
       expect(publicIds).not.toContain(seed.publicIds.OUT_500_IN_1000);
     });
   });

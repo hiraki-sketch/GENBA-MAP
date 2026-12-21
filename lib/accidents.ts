@@ -26,8 +26,8 @@ export type AccidentRow = {
   lat: number | null;
   lng: number | null;
   status: AccidentStatus;
-  driver_id: string | null;
-  driver_name: string | null;
+  driver_id: string;
+  driver_name: string;
   created_by: string | null;
   created_at: Date;
   updated_at: Date;
@@ -68,7 +68,7 @@ export async function listAccidents() {
     `
       SELECT ${accidentSelect}
       FROM accidents a
-      LEFT JOIN drivers d ON d.id = a.driver_id
+      INNER JOIN drivers d ON d.id = a.driver_id
       ORDER BY a.occurred_on DESC, a.public_id DESC
     `
   );
@@ -150,7 +150,7 @@ export type CreateAccidentInput = {
   summary?: string | null;
   lat?: number | null;
   lng?: number | null;
-  driverId?: string | null;
+  driverId: string;
   createdBy?: string | null;
 };
 
@@ -189,7 +189,7 @@ export async function createAccident(input: CreateAccidentInput) {
         ST_X(location::geometry) AS lng,
         status,
         driver_id,
-        NULL::text AS driver_name,
+        (SELECT name FROM drivers WHERE drivers.id = accidents.driver_id) AS driver_name,
         created_by,
         created_at,
         updated_at
@@ -201,7 +201,7 @@ export async function createAccident(input: CreateAccidentInput) {
       input.summary ?? null,
       input.lat ?? null,
       input.lng ?? null,
-      input.driverId ?? null,
+      input.driverId,
       input.createdBy ?? null,
     ]
   );
