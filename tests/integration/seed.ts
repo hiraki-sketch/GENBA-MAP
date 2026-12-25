@@ -33,7 +33,7 @@ export type IntegrationSeed = {
     OUT_500_IN_1000: string;
     OUT_3000: string;
     NO_LOCATION: string;
-    NO_DRIVER: string;
+    SECOND_DRIVER: string;
   };
 };
 
@@ -73,12 +73,21 @@ export async function seedIntegrationData(): Promise<IntegrationSeed> {
   const driverId = drivers[0].id;
   const driverName = drivers[0].name;
 
+  const secondDrivers = await query<{ id: string }>(
+    `
+      INSERT INTO drivers (name)
+      VALUES ('結合テスト運転者2')
+      RETURNING id
+    `
+  );
+  const secondDriverId = secondDrivers[0].id;
+
   async function insertAccident(input: {
     occurredOn: string;
     locationName: string;
     accidentType: string;
     status: string;
-    driverId: string | null;
+    driverId: string;
     lat: number | null;
     lng: number | null;
   }) {
@@ -160,12 +169,12 @@ export async function seedIntegrationData(): Promise<IntegrationSeed> {
       lat: null,
       lng: null,
     }),
-    NO_DRIVER: await insertAccident({
+    SECOND_DRIVER: await insertAccident({
       occurredOn: "2026-11-29",
-      locationName: "ドライバーなし",
+      locationName: "別ドライバー",
       accidentType: "出会い頭",
       status: "未対応",
-      driverId: null,
+      driverId: secondDriverId,
       lat: SEED_POINTS.IN_500.lat,
       lng: SEED_POINTS.IN_500.lng,
     }),
