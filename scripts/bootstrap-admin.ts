@@ -19,7 +19,8 @@ const adminPassword = password;
 
 
 async function main() {
-  const { pool } = await import("../lib/db");
+  const { closePool, getPool } = await import("../lib/db");
+  const pool = getPool();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -73,7 +74,7 @@ async function main() {
     throw error;
   } finally {
     client.release();
-    await pool.end();
+    await closePool();
   }
 }
 main().catch((error) => {

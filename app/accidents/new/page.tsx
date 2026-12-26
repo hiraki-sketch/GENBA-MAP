@@ -1,8 +1,11 @@
+import { connection } from "next/server";
+
 import { AccidentRegisterForm } from "@/components/accidents/accident-register-form";
 import { AppShell } from "@/components/layout/app-shell";
 import { listDrivers } from "@/lib/drivers";
 
 export default async function AccidentRegisterPage() {
+  await connection();
   let drivers: Awaited<ReturnType<typeof listDrivers>> = [];
   let connectionError: string | null = null;
 
