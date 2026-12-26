@@ -26,6 +26,39 @@ DBの `role` は既存の「システム管理者」「一般」を維持し、�
 初期管理者作成、招待・メール送信、ログイン画面の接続、ページとServer Actionsの
 アクセス制御は後続の実装です。現在の画面はまだ認証で保護されていません。
 
+## Cloudflare Workers への準備
+
+アプリ本体は OpenNext（`@opennextjs/cloudflare`）で Cloudflare Workers に載せます。
+データは Cloudflare D1 ではなく、PostGIS が使える外部の PostgreSQL に置き、
+Worker からは Hyperdrive 経由で接続します。Neon や Supabase など、PostGIS を有効にできる
+Postgres が候補です。ローカルの Docker DB には Cloudflare から届きません。
+
+### ローカル確認
+
+1. `npm run db:up` で PostGIS を起動します。
+2. `.env.local` に `DATABASE_URL`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET` を設定します。
+3. `.dev.vars.example` を `.dev.vars` にコピーし、`BETTER_AUTH_SECRET` を設定します。
+   preview では `BETTER_AUTH_URL` を preview の URL（既定は `http://localhost:8787`）に合わせます。
+4. `npm run db:migrate` を実行します。
+5. `npm run preview` で Workers ランタイム上の動作を確認します。
+   通常の開発はこれまでどおり `npm run dev` です。`next dev` 中も `DATABASE_URL` を使います。
+
+`wrangler.jsonc` の Hyperdrive は、ローカルでは `localConnectionString` で Docker の
+Postgres に繋ぎます。`id` の `00000000000000000000000000000000` は未作成時のプレースホルダです。
+
+### 本番前にやること
+
+今回の変更はリポジトリを Workers に載せられる状態にするところまでです。実デプロイは含みません。
+
+1. PostGIS を有効にした外部 Postgres を用意し、到達できる接続文字列を控えます。
+2. `npx wrangler hyperdrive create genba-map-db --connection-string="..."` で Hyperdrive を作り、
+   出力された ID を `wrangler.jsonc` の `hyperdrive.id` に書きます。
+3. `npx wrangler secret put BETTER_AUTH_SECRET` を実行します。
+   `BETTER_AUTH_URL` は公開 URL を Workers の変数に設定します。
+4. マイグレーションは Worker 内では実行しません。到達可能な `DATABASE_URL` に対して
+   `npm run db:migrate` を実行します。
+5. Cloudflare にログインしたうえで `npm run deploy` します。
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
