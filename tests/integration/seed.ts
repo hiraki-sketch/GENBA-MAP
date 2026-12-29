@@ -1,4 +1,4 @@
-import { pool, query } from "@/lib/db";
+import { closePool as closeDbPool, query } from "@/lib/db";
 
 /** 松山付近の基準点 */
 export const ORIGIN = {
@@ -189,9 +189,5 @@ export async function seedIntegrationData(): Promise<IntegrationSeed> {
 }
 
 export async function closePool() {
-  await pool.end();
-  const globalForDb = globalThis as typeof globalThis & {
-    pgPool?: typeof pool;
-  };
-  delete globalForDb.pgPool;
+  await closeDbPool();
 }

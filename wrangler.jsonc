@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "genba-map",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "genba-map"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // 本番の Hyperdrive ID に差し替える。未作成のあいだはローカル preview 用のダミー。
+      "id": "00000000000000000000000000000000",
+      "localConnectionString": "postgresql://genba:genba@localhost:5434/genba_map"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
