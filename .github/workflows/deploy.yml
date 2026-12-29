@@ -1,0 +1,82 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      hyperdrive_id:
+        required: true
+        type: string
+      better_auth_url:
+        required: true
+        type: string
+    secrets:
+      NEON_DATABASE_URL:
+        required: true
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+      BETTER_AUTH_SECRET:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+
+      - name: Check required secrets and variables
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          HYPERDRIVE_ID: ${{ inputs.hyperdrive_id }}
+          BETTER_AUTH_URL: ${{ inputs.better_auth_url }}
+        run: |
+          missing=0
+          for name in NEON_DATABASE_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID BETTER_AUTH_SECRET HYPERDRIVE_ID BETTER_AUTH_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} が設定されていません。"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Build OpenNext worker
+        run: npx opennextjs-cloudflare build
+
+      - name: Run database migrations
+        env:
+          CI: "true"
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: npm run db:migrate
+
+      - name: Set Hyperdrive ID
+        env:
+          HYPERDRIVE_ID: ${{ inputs.hyperdrive_id }}
+        run: npx tsx scripts/replace-hyperdrive-id.ts
+
+      - name: Deploy to Cloudflare Workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ inputs.better_auth_url }}
+        run: |
+          secrets_file="${RUNNER_TEMP}/worker-secrets.json"
+          npx tsx scripts/write-worker-secrets.ts "$secrets_file"
+          npx opennextjs-cloudflare deploy --secrets-file "$secrets_file" --var "BETTER_AUTH_URL:${BETTER_AUTH_URL}" --keep-vars
+          rm -f "$secrets_file"
