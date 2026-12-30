@@ -1,10 +1,20 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createAccident } from "@/lib/accidents";
+import {
+  createAccident,
+  deleteAccident,
+  updateAccident,
+  updateAccidentStatus,
+} from "@/lib/accidents";
 import { requireSession } from "@/lib/auth-session";
-import { validateCreateAccidentFields } from "@/lib/create-accident-input";
+import {
+  validateAccidentStatus,
+  validateCreateAccidentFields,
+  validateUpdateAccidentFields,
+} from "@/lib/create-accident-input";
 import { getDriverById } from "@/lib/drivers";
 import { readOptionalNumber, readString } from "@/lib/form-fields";
 
@@ -12,24 +22,50 @@ export type CreateAccidentFormState = {
   error: string;
 } | null;
 
+export type UpdateAccidentFormState = {
+  error: string;
+} | null;
+
+export type AccidentMutationState = {
+  error: string;
+} | null;
+
+function revalidateAccidentViews(publicId?: string) {
+  revalidatePath("/");
+  revalidatePath("/accidents");
+  revalidatePath("/map");
+
+  if (publicId) {
+    revalidatePath(`/accidents/${publicId}`);
+    revalidatePath(`/accidents/${publicId}/edit`);
+  }
+}
+
+function readAccidentForm(formData: FormData) {
+  return {
+    publicId: readString(formData, "publicId"),
+    occurredOn: readString(formData, "occurredOn"),
+    locationName: readString(formData, "locationName"),
+    accidentType: readString(formData, "accidentType"),
+    summary: readString(formData, "summary"),
+    driverId: readString(formData, "driverId"),
+    lat: readOptionalNumber(formData, "lat"),
+    lng: readOptionalNumber(formData, "lng"),
+  };
+}
+
 export async function createAccidentAction(
   _prevState: CreateAccidentFormState,
   formData: FormData
 ): Promise<CreateAccidentFormState> {
   const session = await requireSession();
-  const occurredOn = readString(formData, "occurredOn");
-  const locationName = readString(formData, "locationName");
-  const accidentType = readString(formData, "accidentType");
-  const summary = readString(formData, "summary");
-  const driverId = readString(formData, "driverId");
-  const lat = readOptionalNumber(formData, "lat");
-  const lng = readOptionalNumber(formData, "lng");
+  const fields = readAccidentForm(formData);
 
   const validation = validateCreateAccidentFields({
-    occurredOn,
-    locationName,
-    accidentType,
-    driverId,
+    occurredOn: fields.occurredOn,
+    locationName: fields.locationName,
+    accidentType: fields.accidentType,
+    driverId: fields.driverId,
   });
 
   if (!validation.ok) {
@@ -37,20 +73,20 @@ export async function createAccidentAction(
   }
 
   try {
-    const driver = await getDriverById(driverId);
+    const driver = await getDriverById(fields.driverId);
 
     if (!driver) {
       return { error: "選択したドライバーが見つかりません。" };
     }
 
     await createAccident({
-      occurredOn,
-      locationName,
+      occurredOn: fields.occurredOn,
+      locationName: fields.locationName,
       accidentType: validation.accidentType,
-      summary: summary || null,
-      lat,
-      lng,
-      driverId,
+      summary: fields.summary || null,
+      lat: fields.lat,
+      lng: fields.lng,
+      driverId: fields.driverId,
       createdBy: session.user.id,
     });
   } catch (error) {
@@ -62,5 +98,129 @@ export async function createAccidentAction(
     };
   }
 
+  revalidateAccidentViews();
+  redirect("/accidents");
+}
+
+export async function updateAccidentAction(
+  _prevState: UpdateAccidentFormState,
+  formData: FormData
+): Promise<UpdateAccidentFormState> {
+  await requireSession();
+  const fields = readAccidentForm(formData);
+
+  if (!fields.publicId) {
+    return { error: "事故が見つかりません。" };
+  }
+
+  const validation = validateUpdateAccidentFields({
+    occurredOn: fields.occurredOn,
+    locationName: fields.locationName,
+    accidentType: fields.accidentType,
+    driverId: fields.driverId,
+  });
+
+  if (!validation.ok) {
+    return { error: validation.error };
+  }
+
+  try {
+    const driver = await getDriverById(fields.driverId);
+
+    if (!driver) {
+      return { error: "選択したドライバーが見つかりません。" };
+    }
+
+    const updated = await updateAccident({
+      publicId: fields.publicId,
+      occurredOn: fields.occurredOn,
+      locationName: fields.locationName,
+      accidentType: validation.accidentType,
+      summary: fields.summary || null,
+      lat: fields.lat,
+      lng: fields.lng,
+      driverId: fields.driverId,
+    });
+
+    if (!updated) {
+      return { error: "事故が見つかりません。" };
+    }
+  } catch (error) {
+    console.error("事故更新に失敗しました。", error);
+
+    return {
+      error:
+        "事故を更新できませんでした。時間をおいて再度お試しください。",
+    };
+  }
+
+  revalidateAccidentViews(fields.publicId);
+  redirect(`/accidents/${fields.publicId}`);
+}
+
+export async function updateAccidentStatusAction(
+  _prevState: AccidentMutationState,
+  formData: FormData
+): Promise<AccidentMutationState> {
+  await requireSession();
+  const publicId = readString(formData, "publicId");
+  const status = readString(formData, "status");
+
+  if (!publicId) {
+    return { error: "事故が見つかりません。" };
+  }
+
+  const validation = validateAccidentStatus(status);
+
+  if (!validation.ok) {
+    return { error: validation.error };
+  }
+
+  try {
+    const updated = await updateAccidentStatus(publicId, validation.status);
+
+    if (!updated) {
+      return { error: "事故が見つかりません。" };
+    }
+  } catch (error) {
+    console.error("ステータス更新に失敗しました。", error);
+
+    return {
+      error:
+        "ステータスを更新できませんでした。時間をおいて再度お試しください。",
+    };
+  }
+
+  revalidateAccidentViews(publicId);
+  return null;
+}
+
+export async function deleteAccidentAction(
+  _prevState: AccidentMutationState,
+  formData: FormData
+): Promise<AccidentMutationState> {
+  const session = await requireSession();
+  const publicId = readString(formData, "publicId");
+
+  if (!publicId) {
+    return { error: "事故が見つかりません。" };
+  }
+
+  try {
+    const deleted = await deleteAccident(publicId, session.user.id);
+
+    if (!deleted) {
+      return { error: "事故が見つかりません。" };
+    }
+  } catch (error) {
+    console.error("事故削除に失敗しました。", error);
+
+    return {
+      error:
+        "事故を削除できませんでした。時間をおいて再度お試しください。",
+    };
+  }
+
+  revalidateAccidentViews(publicId);
   redirect("/accidents");
 }
