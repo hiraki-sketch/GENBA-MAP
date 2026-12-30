@@ -17,8 +17,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // 本番の Hyperdrive ID に差し替える。未作成のあいだはローカル preview 用のダミー。
-      "id": "00000000000000000000000000000000",
+      "id": "7531915c1aa54f8ba3e9e42b1905ae59",
       "localConnectionString": "postgresql://genba:genba@localhost:5434/genba_map"
     }
   ],
