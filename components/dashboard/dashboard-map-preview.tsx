@@ -8,13 +8,13 @@ import "leaflet/dist/leaflet.css";
 export function DashboardMapPreview({ points }: { points: AccidentMapPoint[] }) {
   return (
     <MapContainer
-      center={[36.2, 137.5]}
-      zoom={5}
-      className="h-full min-h-[360px] w-full"
+      center={[35.4, 137.2]}
+      zoom={6}
+      className="h-full min-h-44 w-full sm:min-h-48"
       scrollWheelZoom={false}
       dragging={false}
       zoomControl={false}
-      attributionControl
+      attributionControl={false}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -28,7 +28,7 @@ export function DashboardMapPreview({ points }: { points: AccidentMapPoint[] }) 
           pathOptions={{
             color: "#ffffff",
             weight: 1.5,
-            fillColor: "#1e4e8c",
+            fillColor: "#154775",
             fillOpacity: 1,
           }}
         />

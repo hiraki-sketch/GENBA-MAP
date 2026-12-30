@@ -1,125 +1,85 @@
 import Link from "next/link";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
-
-import type { AccidentRow } from "@/lib/accidents";
 import { DashboardMetrics } from "./dashboard-metrics";
+import {
+  DashboardSchedule,
+  type DashboardScheduleItem,
+} from "./dashboard-schedule";
+import { DashboardSites, type DashboardSiteRow } from "./dashboard-sites";
 
 type DashboardViewProps = {
   mapPreview: React.ReactNode;
-  recentAccidents: AccidentRow[];
+  sites: DashboardSiteRow[];
+  schedule: DashboardScheduleItem[];
   total: number;
   thisMonth: number;
-  pending: number;
   monthLabel: string;
+  responseTitle: string;
+  responseHint: string;
 };
 
-export function DashboardView({ mapPreview, recentAccidents, total, thisMonth, pending, monthLabel }: DashboardViewProps) {
+export function DashboardView({
+  mapPreview,
+  sites,
+  schedule,
+  total,
+  thisMonth,
+  monthLabel,
+  responseTitle,
+  responseHint,
+}: DashboardViewProps) {
   return (
-    <div className="flex flex-col gap-14">
-      <DashboardMetrics total={total} thisMonth={thisMonth} pending={pending} monthLabel={monthLabel} />
+    <div className="flex flex-col gap-5">
+      <DashboardMetrics
+        total={total}
+        thisMonth={thisMonth}
+        monthLabel={monthLabel}
+        responseTitle={responseTitle}
+        responseHint={responseHint}
+      />
 
-      <section aria-labelledby="dashboard-recent" className="rounded-lg border border-slate-200 bg-white p-5 text-slate-900 shadow-sm sm:p-6 motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:fade-in motion-safe:duration-500">
-        <div className="mb-5 flex items-baseline justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <p className="text-[11px] tracking-[0.18em] text-slate-600">
-              要対応
-            </p>
-            <h2
-              id="dashboard-recent"
-              className="text-base font-semibold tracking-tight text-slate-900"
-            >
-              最近の事故
-            </h2>
-          </div>
-          <Link
-            href="/accidents"
-            className="text-[13px] font-medium text-violet-700"
-          >
-            すべて見る
-          </Link>
-        </div>
+      <DashboardSites sites={sites} totalCount={total} />
 
-        <Table>
-          <TableHeader>
-            <TableRow className="border-slate-200 hover:bg-transparent">
-              <TableHead className="h-10 px-0 text-[11px] font-medium tracking-[0.12em] text-slate-600">
-                発生日
-              </TableHead>
-              <TableHead className="h-10 text-[11px] font-medium tracking-[0.12em] text-slate-600">
-                発生場所
-              </TableHead>
-              <TableHead className="h-10 text-[11px] font-medium tracking-[0.12em] text-slate-600">
-                種別
-              </TableHead>
-              <TableHead className="h-10 pr-0 text-right text-[11px] font-medium tracking-[0.12em] text-slate-600">
-                状況
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {recentAccidents.length === 0 && (
-              <TableRow><TableCell colSpan={4} className="py-8 text-center text-slate-600">事故はまだ登録されていません。</TableCell></TableRow>
-            )}
-            {recentAccidents.map((accident) => (
-              <TableRow
-                key={accident.id}
-                className="border-slate-200 hover:bg-transparent"
-              >
-                <TableCell className="px-0 py-4 font-mono text-[13px] text-slate-600">
-                  {accident.occurred_on}
-                </TableCell>
-                <TableCell className="max-w-[280px] truncate py-4 text-[13px] text-slate-900">
-                  {accident.location_name}
-                </TableCell>
-                <TableCell className="py-4 text-[13px] text-slate-600">
-                  {accident.accident_type}
-                </TableCell>
-                <TableCell
-                  className={cn(
-                    "pr-0 py-4 text-right text-[13px]",
-                    accident.status === "未対応"
-                      ? "font-medium text-violet-700"
-                      : "text-slate-600"
-                  )}
-                >
-                  {accident.status}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </section>
-
-      <section aria-labelledby="dashboard-map">
-        <div className="mb-5 flex items-baseline justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <p className="text-[11px] tracking-[0.18em] text-muted-foreground">
-              発生地点
-            </p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section
+          aria-labelledby="dashboard-map"
+          className="overflow-hidden rounded-xl border border-[var(--dashboard-surface-border)] bg-[var(--dashboard-surface)]"
+        >
+          <div className="flex items-center justify-between gap-4 px-4 py-2.5">
             <h2
               id="dashboard-map"
-              className="text-base font-semibold tracking-tight text-foreground"
+              className="text-base font-bold text-[var(--dashboard-ink)]"
             >
-              事故発生マップ
+              事故エリア
             </h2>
+            <div className="flex items-center gap-2">
+              <span className="rounded-md bg-[var(--dashboard-badge-cool)] px-2 py-1 text-xs font-medium text-[var(--dashboard-accent-cool)]">
+              
+              </span>
+              <Link
+                href="/map"
+                className="text-xs font-medium text-[var(--dashboard-accent-cool)]"
+              >
+                拡大
+              </Link>
+            </div>
           </div>
-          <Link href="/map" className="text-[13px] font-medium text-primary">
-            拡大
-          </Link>
-        </div>
-        <div className="h-[360px] overflow-hidden border border-border bg-muted">
-          {mapPreview}
-        </div>
-      </section>
+          <div className="relative h-44 overflow-hidden bg-[var(--dashboard-map-tint)] sm:h-48">
+            {mapPreview}
+            <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-md bg-[var(--dashboard-bg)] px-2 py-1">
+              <span
+                aria-hidden
+                className="size-1.5 rounded-full bg-[var(--dashboard-route)]"
+              />
+              <span className="text-xs font-medium text-white">
+                東京 → 名古屋 → 大阪
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <DashboardSchedule items={schedule} />
+      </div>
     </div>
   );
 }
