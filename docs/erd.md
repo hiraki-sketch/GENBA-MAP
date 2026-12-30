@@ -10,6 +10,7 @@
 ```mermaid
 erDiagram
   users ||--o{ accidents : "created_by"
+  users ||--o{ accidents : "deleted_by"
   drivers ||--o{ accidents : "driver_id"
 
   users {
@@ -38,8 +39,10 @@ erDiagram
     text summary
     geography location
     accident_status status
-    uuid driver_id FK
+    uuid driver_id FK "NOT NULL"
     uuid created_by FK
+    timestamptz deleted_at
+    uuid deleted_by FK
     timestamptz created_at
     timestamptz updated_at
   }
@@ -50,7 +53,13 @@ erDiagram
 | 関係 | カーディナリティ | ON DELETE |
 |------|------------------|-----------|
 | `users` → `accidents.created_by` | 1 : 0..N | SET NULL |
-| `drivers` → `accidents.driver_id` | 1 : 0..N | SET NULL |
+| `users` → `accidents.deleted_by` | 1 : 0..N | SET NULL |
+| `drivers` → `accidents.driver_id` | 1 : 0..N | RESTRICT |
+
+`accidents.driver_id` は NOT NULL。
+事故には担当ドライバーが必須で、事故行が残っているドライバーは削除できない。  
+事故の削除は `deleted_at` を入れる論理削除。
+`deleted_at` がある行は一覧・詳細・地図に出さない。
 
 ### ENUM
 
