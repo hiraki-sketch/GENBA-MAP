@@ -43,3 +43,18 @@ jobs:
         env:
           DATABASE_URL_TEST: postgresql://genba:genba@localhost:5434/genba_map_test
         run: npm run test:integration
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      hyperdrive_id: ${{ vars.HYPERDRIVE_ID }}
+      better_auth_url: ${{ vars.BETTER_AUTH_URL }}
+    secrets:
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}

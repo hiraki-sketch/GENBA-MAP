@@ -26,12 +26,14 @@ DBの `role` は既存の「システム管理者」「一般」を維持し、�
 初期管理者作成、招待・メール送信、ログイン画面の接続、ページとServer Actionsの
 アクセス制御は後続の実装です。現在の画面はまだ認証で保護されていません。
 
-## Cloudflare Workers への準備
+## Cloudflare Workers への公開
 
 アプリ本体は OpenNext（`@opennextjs/cloudflare`）で Cloudflare Workers に載せます。
-データは Cloudflare D1 ではなく、PostGIS が使える外部の PostgreSQL に置き、
-Worker からは Hyperdrive 経由で接続します。Neon や Supabase など、PostGIS を有効にできる
-Postgres が候補です。ローカルの Docker DB には Cloudflare から届きません。
+本番データは Neon の PostgreSQL に置き、Worker からは Hyperdrive 経由で接続します。
+マイグレーションだけは Hyperdrive を使わず、Neon へ直接つなぎます。
+接続文字列や API トークンは Git に書かず、GitHub Secrets に置きます。
+
+Cloudflare の Workers Builds とは併用しません。デプロイは GitHub Actions だけが行います。
 
 ### ローカル確認
 
@@ -46,18 +48,60 @@ Postgres が候補です。ローカルの Docker DB には Cloudflare から届
 `wrangler.jsonc` の Hyperdrive は、ローカルでは `localConnectionString` で Docker の
 Postgres に繋ぎます。`id` の `00000000000000000000000000000000` は未作成時のプレースホルダです。
 
-### 本番前にやること
+### 本番前に用意するもの
 
-今回の変更はリポジトリを Workers に載せられる状態にするところまでです。実デプロイは含みません。
+Neon、Hyperdrive、GitHub の値は、この変更を `main` にマージする前に用意します。
+Secrets が空のまま `main` に入ると、デプロイジョブは失敗します。
 
-1. PostGIS を有効にした外部 Postgres を用意し、到達できる接続文字列を控えます。
-2. `npx wrangler hyperdrive create genba-map-db --connection-string="..."` で Hyperdrive を作り、
-   出力された ID を `wrangler.jsonc` の `hyperdrive.id` に書きます。
-3. `npx wrangler secret put BETTER_AUTH_SECRET` を実行します。
-   `BETTER_AUTH_URL` は公開 URL を Workers の変数に設定します。
-4. マイグレーションは Worker 内では実行しません。到達可能な `DATABASE_URL` に対して
-   `npm run db:migrate` を実行します。
-5. Cloudflare にログインしたうえで `npm run deploy` します。
+1. Neon でプロジェクトを作ります。PostGIS は
+   [`db/migrations/001_enable_postgis.sql`](db/migrations/001_enable_postgis.sql)
+   が `CREATE EXTENSION IF NOT EXISTS postgis` を実行します。
+   接続にはホスト名に `-pooler` が無い直接接続文字列を使います。
+2. Hyperdrive を作ります。Neon の直接接続文字列を使い、クエリキャッシュは切ります。
+
+```bash
+npx wrangler hyperdrive create genba-map-db \
+  --connection-string="postgresql://USER:PASSWORD@HOST/DB?sslmode=require" \
+  --caching-disabled
+```
+
+Hyperdrive のクエリキャッシュは、書き込み後もしばらく古い `SELECT` 結果を返すことがあります。
+ログイン直後のセッション確認や、事故登録直後の一覧が古くならないよう、キャッシュは無効にします。
+
+3. Cloudflare で Workers をデプロイできる API トークンを作ります。
+4. GitHub の Settings → Secrets and variables → Actions に次を登録します。
+
+Secrets:
+
+- `NEON_DATABASE_URL`: Neon の直接接続文字列
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `BETTER_AUTH_SECRET`: 32 文字以上の秘密鍵。ローカル用とは別の値にします。
+
+Variables:
+
+- `HYPERDRIVE_ID`: Hyperdrive 作成時に表示された ID
+- `BETTER_AUTH_URL`: 公開 URL。例: `https://genba-map.<subdomain>.workers.dev`
+
+### 自動デプロイ
+
+`main` への push で CI のテストが成功すると、GitHub Actions が次の順で実行します。
+
+1. OpenNext で Worker をビルドする
+2. `NEON_DATABASE_URL` で Neon に直接つなぎ、`npm run db:migrate` を実行する
+3. `HYPERDRIVE_ID` を `wrangler.jsonc` に入れて Cloudflare へデプロイする
+
+`BETTER_AUTH_SECRET` はデプロイ時だけ一時ファイル経由で Worker に渡し、終了後に削除します。
+ビルド用の `.env` ファイルには書きません。OpenNext は `.env.local` などの値を Worker の成果物に埋め込むことがあるためです。
+
+マイグレーションは前方互換にしてください。デプロイが途中で失敗すると、DB だけ先に進むことがあります。
+新しいマイグレーションは、直前のアプリでも動く変更から入れてください。
+
+### 初回公開時の注意
+
+- [`scripts/bootstrap-admin.ts`](scripts/bootstrap-admin.ts) は、DB に `システム管理者` が1件あることを前提にします。
+  新規の Neon DB では、先にそのユーザー行を用意してから初期管理者のパスワードを設定します。
+- 現在は `/signup` から誰でもアカウントを作れます。公開前に、この状態でよいか確認してください。
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
