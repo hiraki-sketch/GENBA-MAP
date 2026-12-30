@@ -5,8 +5,9 @@ async function main() {
   // Use Next's environment loading order without printing credentials.
   const { loadEnvConfig } = await import("@next/env");
   loadEnvConfig(process.cwd());
-  const { auth } = await import("../lib/auth");
-  const { pool } = await import("../lib/db");
+  const { getAuth } = await import("../lib/auth");
+  const { closePool } = await import("../lib/db");
+  const auth = getAuth();
 
   try {
     const migrations = await getMigrations(auth.options);
@@ -31,10 +32,18 @@ async function main() {
     }));
     
     assert.equal(signup.status, 400);
-    assert.equal((await signup.json()).code, "EMAIL_PASSWORD_SIGN_UP_DISABLED");
+    const signupBody: unknown = await signup.json();
+    assert.equal(
+      typeof signupBody === "object" &&
+        signupBody !== null &&
+        "code" in signupBody
+        ? signupBody.code
+        : undefined,
+      "EMAIL_PASSWORD_SIGN_UP_DISABLED"
+    );
     console.log("PASS: DB schema, anonymous session, and disabled public signup");
   } finally {
-    await pool.end();
+    await closePool();
   }
 }
 
