@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { createAccidentAction } from "@/app/accidents/actions";
+import { LOCATION_NAME_MAX_LENGTH } from "@/lib/create-accident-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,9 +92,13 @@ export function AccidentRegisterForm({ drivers }: AccidentRegisterFormProps) {
                 <Input
                   name="locationName"
                   required
-                  placeholder="例：東名高速道路 海老名SA付近"
+                  maxLength={LOCATION_NAME_MAX_LENGTH}
+                  placeholder="例：東名高速道路 海老名サービスエリア付近"
                   className="h-[37px] rounded border-black/10 bg-white text-sm placeholder:text-[#99a1af] focus-visible:ring-0"
                 />
+                <p className="text-[11px] leading-4 text-[#6a7282]">
+                  日本語で入力してください
+                </p>
               </div>
 
               <div className="flex flex-col gap-1.5">
