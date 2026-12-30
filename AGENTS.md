@@ -12,6 +12,8 @@
 
 - TypeScript は `any` 型を避ける
 
+テストについては、機能実装時、作成する場合　どこをテストしたか、テスト内容について説明をする事。
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
