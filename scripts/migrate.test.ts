@@ -58,6 +58,9 @@ beforeEach(() => {
   vi.spyOn(process, "cwd").mockReturnValue(workDir);
   vi.stubEnv("DATABASE_URL", undefined);
   vi.stubEnv("DATABASE_URL_UNPOOLED", undefined);
+  // GitHub Actions は CI=true を設定するが、ここではローカル実行の挙動を確かめる
+  vi.stubEnv("CI", undefined);
+  vi.stubEnv("GITHUB_ACTIONS", undefined);
 });
 
 afterEach(() => {
@@ -93,5 +96,15 @@ describe("scripts/migrate.ts の接続先", () => {
     writeEnv(".env", ["DATABASE_URL=", "DATABASE_URL_UNPOOLED="]);
 
     expect(await runMigrate()).toBe(defaultUrl);
+  });
+
+  it("CI では接続文字列が無ければ .env を読まずに失敗する", async () => {
+    vi.stubEnv("CI", "true");
+    copyFileSync(envExamplePath, path.join(workDir, ".env.example"));
+
+    await expect(import("./migrate")).rejects.toThrow(
+      "CI では DATABASE_URL が必要です"
+    );
+    expect(pgMock.connectionStrings).toEqual([]);
   });
 });
