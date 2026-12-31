@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // Node 向けのビルドでは pg-cloudflare の Workers 用ファイルが追跡されないため明示的に含める
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/pg-cloudflare/**/*"],
+  },
 };
 
 export default nextConfig;
