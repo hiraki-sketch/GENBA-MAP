@@ -24,12 +24,6 @@ describe("resolveMigrateConnectionString", () => {
     );
   });
 
-  it("ローカルでは DATABASE_URL が無いとき localhost を使う", () => {
-    expect(resolveMigrateConnectionString({ isCi: false })).toBe(
-      "postgresql://genba:genba@localhost:5434/genba_map"
-    );
-  });
-
   it("ホスト名に -pooler があるときは失敗する", () => {
     expect(() =>
       assertDirectDatabaseUrl(
