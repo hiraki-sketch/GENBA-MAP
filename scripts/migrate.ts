@@ -40,9 +40,10 @@ loadEnvFile(".env");
 loadEnvFile(".env.local");
 loadEnvFile(".env.example");
 
+// .env.example の空の値（DATABASE_URL_UNPOOLED=）も未設定として扱う
 const connectionString =
-  process.env.DATABASE_URL_UNPOOLED ??
-  process.env.DATABASE_URL ??
+  process.env.DATABASE_URL_UNPOOLED ||
+  process.env.DATABASE_URL ||
   "postgresql://genba:genba@localhost:5434/genba_map";
 
 async function runSqlFile(client: Client, filePath: string) {
