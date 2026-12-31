@@ -51,6 +51,7 @@ if (!runningInCi) {
 
 const connectionString = resolveMigrateConnectionString({
   databaseUrl: process.env.DATABASE_URL,
+  databaseUrlUnpooled: process.env.DATABASE_URL_UNPOOLED,
   isCi: runningInCi,
 });
 
