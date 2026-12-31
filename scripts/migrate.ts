@@ -2,6 +2,11 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
 
+import {
+  isCiRuntime,
+  resolveMigrateConnectionString,
+} from "./migrate-connection";
+
 const rootDir = process.cwd();
 const migrationsDir = path.join(rootDir, "db", "migrations");
 
@@ -36,15 +41,18 @@ function loadEnvFile(filename: string) {
   }
 }
 
-loadEnvFile(".env");
-loadEnvFile(".env.local");
-loadEnvFile(".env.example");
+const runningInCi = isCiRuntime();
 
-// .env.example の空の値（DATABASE_URL_UNPOOLED=）も未設定として扱う
-const connectionString =
-  process.env.DATABASE_URL_UNPOOLED ||
-  process.env.DATABASE_URL ||
-  "postgresql://genba:genba@localhost:5434/genba_map";
+if (!runningInCi) {
+  loadEnvFile(".env");
+  loadEnvFile(".env.local");
+  loadEnvFile(".env.example");
+}
+
+const connectionString = resolveMigrateConnectionString({
+  databaseUrl: process.env.DATABASE_URL,
+  isCi: runningInCi,
+});
 
 async function runSqlFile(client: Client, filePath: string) {
   const sql = readFileSync(filePath, "utf8");
@@ -103,6 +111,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error);
+  console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });
