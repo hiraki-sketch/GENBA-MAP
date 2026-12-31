@@ -1,0 +1,49 @@
+---
+description: Figma 変数・スタイルに落とし込める CSS / Tailwind の書き方
+globs: "**/*.{css,tsx}"
+alwaysApply: false
+---
+
+# Figma 向け CSS
+
+スタイルは Figma Variables / Text Styles / Effect Styles に 1:1 で載せられる前提で書く。
+
+## トークン優先
+
+- 色・角丸・余白の元値は `app/globals.css` の CSS 変数（`--primary`, `--radius` など）に置く
+- コンポーネントでは生の `#RRGGBB` / `rgba()` / `oklch()` を直書きしない。`bg-primary`, `text-[var(--splash-brand)]` のようにトークン経由にする
+- 新規色が必要なら先に `:root`（と必要なら `.dark`）へ変数を追加し、クラスではその変数だけを参照する
+
+```tsx
+// ❌ BAD
+<div className="bg-[#070e2e] text-[rgba(148,198,255,0.8)]" />
+
+// ✅ GOOD
+<div className="bg-[var(--splash-bg)] text-[var(--splash-muted)]" />
+```
+
+## 数値スケール
+
+- 余白・サイズは **4px 基準**（`4 / 8 / 12 / 16 / 24 / 32 / 48`）。`h-[45px]`, `mt-[13px]` のような端数を避ける
+- Tailwind のスケールクラス（`p-4`, `gap-2`, `rounded-xl`）を優先し、任意値 `-[Npx]` はトークン化できないときだけ使う
+- `rounded-[20px]` は `--radius` 系（`rounded-xl` など）に寄せる。どうしても専用なら CSS 変数を追加する
+
+## タイポグラフィ
+
+- `text-[13px]` / `tracking-[0.04em]` の単発指定を避け、サイズ・ウェイト・行間の組み合わせを少数のパターンに固定する
+- フォントはプロジェクトの `--font-sans` / `--font-heading` 以外を増やさない（Figma Text Style と揃える）
+
+## レイアウト（Auto Layout 前提）
+
+- 配置は `flex` / `grid` + `gap` を基本にする。絶対配置はアイコン重ねなど必要最小限
+- 影・ぼかしは都度の `shadow-[...]` より、名前付きの共通クラス（または CSS 変数化した値）にまとめる
+
+## Figma へ渡すときの対応表
+
+| コード | Figma |
+| --- | --- |
+| `--color-*` / `bg-*` `text-*` | Color variables |
+| `p-*` `gap-*` `size-*` | FLOAT（GAP / WIDTH_HEIGHT） |
+| `--radius*` / `rounded-*` | FLOAT（CORNER_RADIUS） |
+| フォントサイズ・ウェイト・行間 | Text styles |
+| `shadow-*` / blur | Effect styles |

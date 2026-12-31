@@ -17,6 +17,7 @@ import "leaflet/dist/leaflet.css";
 type AccidentMapPickerProps = {
   position: [number, number] | null;
   onPositionChange: (position: [number, number]) => void;
+  initialCenter?: [number, number] | null;
 };
 
 const STREET_ZOOM = 16;
@@ -92,9 +93,12 @@ function readCurrentPosition(): Promise<[number, number]> {
 export function AccidentMapPicker({
   position,
   onPositionChange,
+  initialCenter = null,
 }: AccidentMapPickerProps) {
-  const [mapCenter, setMapCenter] = useState<[number, number] | null>(null);
-  const [locating, setLocating] = useState(true);
+  const [mapCenter, setMapCenter] = useState<[number, number] | null>(
+    initialCenter
+  );
+  const [locating, setLocating] = useState(initialCenter === null);
   const [locateError, setLocateError] = useState<string | null>(null);
 
   const locate = useCallback(async () => {
@@ -116,6 +120,10 @@ export function AccidentMapPicker({
   }, []);
 
   useEffect(() => {
+    if (initialCenter) {
+      return;
+    }
+
     let cancelled = false;
 
     void readCurrentPosition()
@@ -142,7 +150,7 @@ export function AccidentMapPicker({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialCenter?.[0], initialCenter?.[1]]);
 
   return (
     <div className="relative min-h-[490px] flex-1 bg-muted">

@@ -10,6 +10,7 @@ export {
   NearbyRadii,
   accidentStatuses,
   accidentTypes,
+  isAccidentStatus,
   type AccidentMapBounds,
   type AccidentStatus,
   type AccidentType,
@@ -69,9 +70,45 @@ export async function listAccidents() {
       SELECT ${accidentSelect}
       FROM accidents a
       INNER JOIN drivers d ON d.id = a.driver_id
+      WHERE a.deleted_at IS NULL
       ORDER BY a.occurred_on DESC, a.public_id DESC
     `
   );
+}
+
+function toNullableNumber(value: number | string | null) {
+  if (value === null) {
+    return null;
+  }
+
+  const numeric = typeof value === "number" ? value : Number(value);
+  return Number.isNaN(numeric) ? null : numeric;
+}
+
+function normalizeAccidentRow(row: AccidentRow): AccidentRow {
+  return {
+    ...row,
+    lat: toNullableNumber(row.lat),
+    lng: toNullableNumber(row.lng),
+  };
+}
+
+export async function getAccidentByPublicId(
+  publicId: string
+): Promise<AccidentRow | null> {
+  const rows = await query<AccidentRow>(
+    `
+      SELECT ${accidentSelect}
+      FROM accidents a
+      INNER JOIN drivers d ON d.id = a.driver_id
+      WHERE a.public_id = $1
+        AND a.deleted_at IS NULL
+    `,
+    [publicId]
+  );
+
+  const row = rows[0];
+  return row ? normalizeAccidentRow(row) : null;
 }
 
 export async function listAccidentMapPoints
@@ -87,6 +124,7 @@ export async function listAccidentMapPoints
         status
       FROM accidents
       WHERE location IS NOT NULL
+        AND deleted_at IS NULL
         AND CASE
           WHEN $1::float8 IS NULL THEN TRUE
           ELSE ST_Intersects(
@@ -123,7 +161,8 @@ export async function listNearbyAccidentMapPoints({
     ST_X(location::geometry) AS lng,
     status
     FROM accidents
-    WHERE location IS NOT NULL 
+    WHERE location IS NOT NULL
+    AND deleted_at IS NULL
     AND ST_DWithin(
       location,
       ST_SetSRID(ST_MakePoint($2,$1),4326)::geography,
@@ -207,4 +246,86 @@ export async function createAccident(input: CreateAccidentInput) {
   );
 
   return rows[0];
+}
+
+export type UpdateAccidentInput = {
+  publicId: string;
+  occurredOn: string;
+  locationName: string;
+  accidentType: AccidentType;
+  summary?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  driverId: string;
+};
+
+export async function updateAccident(input: UpdateAccidentInput) {
+  const rows = await query<{ public_id: string }>(
+    `
+      UPDATE accidents
+      SET
+        occurred_on = $2,
+        location_name = $3,
+        accident_type = $4,
+        summary = $5,
+        location = CASE
+          WHEN $6::float8 IS NULL OR $7::float8 IS NULL THEN NULL
+          ELSE ST_SetSRID(ST_MakePoint($7, $6), 4326)::geography
+        END,
+        driver_id = $8
+      WHERE public_id = $1
+        AND deleted_at IS NULL
+      RETURNING public_id
+    `,
+    [
+      input.publicId,
+      input.occurredOn,
+      input.locationName,
+      input.accidentType,
+      input.summary ?? null,
+      input.lat ?? null,
+      input.lng ?? null,
+      input.driverId,
+    ]
+  );
+
+  return rows[0] ?? null;
+}
+
+export async function updateAccidentStatus(
+  publicId: string,
+  status: AccidentStatus
+) {
+  const rows = await query<{ public_id: string }>(
+    `
+      UPDATE accidents
+      SET status = $2
+      WHERE public_id = $1
+        AND deleted_at IS NULL
+      RETURNING public_id
+    `,
+    [publicId, status]
+  );
+
+  return rows[0] ?? null;
+}
+
+export async function deleteAccident(
+  publicId: string,
+  deletedBy?: string | null
+) {
+  const rows = await query<{ public_id: string }>(
+    `
+      UPDATE accidents
+      SET
+        deleted_at = now(),
+        deleted_by = $2
+      WHERE public_id = $1
+        AND deleted_at IS NULL
+      RETURNING public_id
+    `,
+    [publicId, deletedBy ?? null]
+  );
+
+  return rows[0] ?? null;
 }
