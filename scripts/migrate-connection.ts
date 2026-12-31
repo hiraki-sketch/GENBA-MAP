@@ -26,21 +26,25 @@ export function assertDirectDatabaseUrl(connectionString: string) {
 
 export function resolveMigrateConnectionString(options: {
   databaseUrl?: string;
+  databaseUrlUnpooled?: string;
   isCi: boolean;
 }) {
   const databaseUrl = options.databaseUrl?.trim();
+  const databaseUrlUnpooled = options.databaseUrlUnpooled?.trim();
+  const connectionString = databaseUrlUnpooled || databaseUrl;
 
   if (options.isCi) {
-    if (!databaseUrl) {
+    if (!connectionString) {
       throw new Error(
         "CI では DATABASE_URL が必要です。localhost へのフォールバックはしません。"
       );
     }
-    assertDirectDatabaseUrl(databaseUrl);
-    return databaseUrl;
+    assertDirectDatabaseUrl(connectionString);
+    return connectionString;
   }
 
-  const connectionString = databaseUrl || localConnectionString;
-  assertDirectDatabaseUrl(connectionString);
-  return connectionString;
+  const localConnectionStringToUse =
+    connectionString || localConnectionString;
+  assertDirectDatabaseUrl(localConnectionStringToUse);
+  return localConnectionStringToUse;
 }
