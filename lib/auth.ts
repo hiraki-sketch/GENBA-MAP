@@ -10,6 +10,7 @@ function createAuth() {
     database: getPool(),
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
     },
     user: {
       modelName: "users",

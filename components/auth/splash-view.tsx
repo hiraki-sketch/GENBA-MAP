@@ -40,16 +40,6 @@ export function SplashView() {
               ログイン
             </Link>
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            className="h-12 w-full rounded-xl border-white/35 bg-white/8 text-sm text-white/90 hover:bg-white/14 hover:text-white"
-          >
-            <Link href="/signup">
-              <User className="size-[15px]" />
-              アカウントを作成
-            </Link>
-          </Button>
         </div>
       </div>
 
