@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 
 
-const publicPaths = ["/login", "/signup", "/splash"];
+const publicPaths = ["/login", "/splash"];
 
 export function proxy(request: NextRequest) {
   // Server Action は POST で届く。ここでリダイレクトすると画面側がエラーになるので、

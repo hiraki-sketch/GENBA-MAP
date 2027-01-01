@@ -98,12 +98,6 @@ export function LoginForm() {
          {loginError}
          </p>
           ) : null}
-        <p className="mt-5 text-center text-[13px] text-[rgba(148,198,255,0.8)]">
-          アカウントをお持ちでない方は{" "}
-          <Link href="/signup" className="font-medium text-[#fb923c] underline">
-            新規登録
-          </Link>
-        </p>
         <p className="mt-7 text-center text-[11px] text-[rgba(148,198,255,0.35)]">
           © 2026 GENBA MAP System
         </p>

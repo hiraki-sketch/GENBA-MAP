@@ -22,7 +22,7 @@
 DBの `role` は既存の「システム管理者」「一般」を維持し、一般配車担当は「一般」に対応します。
 クライアントからの権限指定は受け付けません。
 
-現段階は認証基盤の導入までです。公開の新規登録は無効です。
+公開の新規登録は無効です。
 初期管理者作成、招待・メール送信、ログイン画面の接続、ページとServer Actionsの
 アクセス制御は後続の実装です。現在の画面はまだ認証で保護されていません。
 
@@ -101,7 +101,7 @@ Variables:
 
 - [`scripts/bootstrap-admin.ts`](scripts/bootstrap-admin.ts) は、DB に `システム管理者` が1件あることを前提にします。
   新規の Neon DB では、先にそのユーザー行を用意してから初期管理者のパスワードを設定します。
-- 現在は `/signup` から誰でもアカウントを作れます。公開前に、この状態でよいか確認してください。
+- 公開の新規登録は閉じています。最初の管理者は DB に行を追加し、`npm run auth:bootstrap` でログイン情報を設定します。
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
