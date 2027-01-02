@@ -3,15 +3,18 @@ import {
   Circle,
   CircleMarker,
   MapContainer,
+  Popup,
   TileLayer,
   useMap,
   useMapEvents,
 } from "react-leaflet";
+import L from "leaflet";
 
 import {
   searchMapPointsAction,
   searchNearbyMapPointsAction,
 } from "@/app/map/actions";
+import { AccidentPhotoPopup } from "@/components/map/accident-photo-popup";
 import type {
   MapFilter,
   SearchCenter,
@@ -132,7 +135,16 @@ export function AccidentMap({
             fillColor: "#1e4e8c",
             fillOpacity: 1,
           }}
-        />
+          eventHandlers={{
+            click(event) {
+              L.DomEvent.stopPropagation(event.originalEvent);
+            },
+          }}
+        >
+          <Popup>
+            <AccidentPhotoPopup publicId={point.public_id} />
+          </Popup>
+        </CircleMarker>
       ))}
     </MapContainer>
   );

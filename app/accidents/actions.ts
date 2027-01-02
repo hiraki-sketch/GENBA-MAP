@@ -9,6 +9,10 @@ import {
   updateAccident,
   updateAccidentStatus,
 } from "@/lib/accidents";
+import {
+  readAccidentPhotoFiles,
+  validateAccidentPhotos,
+} from "@/lib/accident-photos";
 import { requireSession } from "@/lib/auth-session";
 import {
   validateAccidentStatus,
@@ -17,6 +21,7 @@ import {
 } from "@/lib/create-accident-input";
 import { getDriverById } from "@/lib/drivers";
 import { readOptionalNumber, readString } from "@/lib/form-fields";
+import { saveAccidentPhotos } from "@/lib/save-accident-photos";
 
 export type CreateAccidentFormState = {
   error: string;
@@ -72,6 +77,14 @@ export async function createAccidentAction(
     return { error: validation.error };
   }
 
+  const photoValidation = validateAccidentPhotos(
+    await readAccidentPhotoFiles(formData)
+  );
+
+  if (!photoValidation.ok) {
+    return { error: photoValidation.error };
+  }
+
   try {
     const driver = await getDriverById(fields.driverId);
 
@@ -79,7 +92,7 @@ export async function createAccidentAction(
       return { error: "選択したドライバーが見つかりません。" };
     }
 
-    await createAccident({
+    const accident = await createAccident({
       occurredOn: fields.occurredOn,
       locationName: fields.locationName,
       accidentType: validation.accidentType,
@@ -89,6 +102,17 @@ export async function createAccidentAction(
       driverId: fields.driverId,
       createdBy: session.user.id,
     });
+
+    try {
+      await saveAccidentPhotos(accident.id, photoValidation.photos);
+    } catch (photoError) {
+      console.error("事故写真の保存に失敗しました。", photoError);
+      await deleteAccident(accident.public_id, session.user.id);
+      return {
+        error:
+          "事故写真を保存できませんでした。時間をおいて再度お試しください。",
+      };
+    }
   } catch (error) {
     console.error("事故登録に失敗しました。", error);
 

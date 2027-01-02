@@ -12,6 +12,7 @@ erDiagram
   users ||--o{ accidents : "created_by"
   users ||--o{ accidents : "deleted_by"
   drivers ||--o{ accidents : "driver_id"
+  accidents ||--o{ accident_photos : "accident_id"
 
   users {
     uuid id PK
@@ -46,6 +47,15 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+
+  accident_photos {
+    uuid id PK
+    uuid accident_id FK
+    text object_key UK
+    text content_type
+    integer sort_order
+    timestamptz created_at
+  }
 ```
 
 ### 関係
@@ -55,11 +65,13 @@ erDiagram
 | `users` → `accidents.created_by` | 1 : 0..N | SET NULL |
 | `users` → `accidents.deleted_by` | 1 : 0..N | SET NULL |
 | `drivers` → `accidents.driver_id` | 1 : 0..N | RESTRICT |
+| `accidents` → `accident_photos.accident_id` | 1 : 0..N | CASCADE |
 
 `accidents.driver_id` は NOT NULL。
 事故には担当ドライバーが必須で、事故行が残っているドライバーは削除できない。  
 事故の削除は `deleted_at` を入れる論理削除。
 `deleted_at` がある行は一覧・詳細・地図に出さない。
+写真本体は R2 に置き、`accident_photos` にはキーと種類だけを残す。論理削除した事故の写真は配信しない。
 
 ### ENUM
 

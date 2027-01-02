@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { createAccidentAction } from "@/app/accidents/actions";
+import { MAX_ACCIDENT_PHOTOS } from "@/lib/accident-photos";
 import { LOCATION_NAME_MAX_LENGTH } from "@/lib/create-accident-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,6 +152,22 @@ export function AccidentRegisterForm({ drivers }: AccidentRegisterFormProps) {
                   placeholder="事故の状況・損傷箇所・対応状況などを入力してください"
                   className="min-h-[97px] rounded border-black/10 bg-white text-sm placeholder:text-[#99a1af] focus-visible:ring-0"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-medium text-[#364153]">
+                  写真
+                </Label>
+                <input
+                  type="file"
+                  name="photos"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="h-auto w-full rounded border border-black/10 bg-white px-2.5 py-2 text-sm file:mr-3 focus-visible:ring-0"
+                />
+                <p className="text-[11px] leading-4 text-[#6a7282]">
+                  任意の枚数JPEG / PNG / WebP を最大{MAX_ACCIDENT_PHOTOS}枚、1枚5MBまで添付できます
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
