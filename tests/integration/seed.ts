@@ -40,6 +40,7 @@ export type IntegrationSeed = {
 export async function resetIntegrationTables() {
   await query(`
     TRUNCATE TABLE
+      accident_photos,
       accidents,
       drivers,
       users,

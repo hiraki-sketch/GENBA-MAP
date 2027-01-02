@@ -1,5 +1,6 @@
 "use server";
 
+import { listAccidentPhotosByPublicId } from "@/lib/accident-photo-records";
 import {
   listAccidentMapPoints,
   listNearbyAccidentMapPoints,
@@ -47,4 +48,14 @@ export async function searchNearbyMapPointsAction(input: {
     radiusMeters,
     status: normalizeAccidentStatus(status),
   });
+}
+
+export async function listAccidentPhotosAction(publicId: string) {
+  await requireSession();
+
+  if (!publicId) {
+    return [];
+  }
+
+  return listAccidentPhotosByPublicId(publicId);
 }

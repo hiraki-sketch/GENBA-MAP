@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./node_modules/pg-cloudflare/**/*"],
   },
+  experimental: {
+    serverActions: {
+      // 写真は最大5枚・1枚5MB。multipart の余裕を見て 26MB にする。
+      bodySizeLimit: "26mb",
+    },
+  },
 };
 
 export default nextConfig;
